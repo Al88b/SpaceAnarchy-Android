@@ -394,6 +394,9 @@ final class Game {
 		drawExplosions(c);
 		drawHud(c);
 
+		// Cakes go down before the WINNER / LOSER text so they never cover it
+		drawPointsPods(c);
+
 		if (winTimer > 0) {
 			// Giant red WINNER! across the top
 			drawSmallText(c, SCREEN_WIDTH / 2, 48, 255, 0, 0, TEXT_CENTER, 9.0f, "WINNER!");
@@ -417,8 +420,6 @@ final class Game {
 			drawSmallText(c, SCREEN_WIDTH / 2, smallY + lineGap, 255, 255, 255, TEXT_CENTER, 1.0f,
 					"MISERY WILL REIGN IN THE SOLAR SYSTEM FOR MILLENNIA");
 		}
-
-		drawPointsPods(c);
 	}
 
 	private boolean isBatTexture(Bitmap t) {
