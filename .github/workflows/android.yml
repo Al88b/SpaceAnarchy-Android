@@ -1,0 +1,92 @@
+# Builds the Android app on every push and pull request.
+#
+# Each run's artifacts (Actions tab > the run > Artifacts) hold:
+#   SpaceAnarchy-<version>.aab        the app bundle to upload to Google Play
+#   SpaceAnarchy-<version>-debug.apk  a test build to install on a phone
+#
+# The bundle is signed with your upload key when these repository secrets are
+# set (Settings > Secrets and variables > Actions); see README.md:
+#   SIGNING_KEYSTORE_BASE64    the upload keystore (.jks), base64-encoded
+#   SIGNING_KEYSTORE_PASSWORD  its password
+#   SIGNING_KEY_ALIAS          the key's alias
+#   SIGNING_KEY_PASSWORD       the key's password
+# Without them the bundle is unsigned, which Google Play won't accept.
+#
+# Pushing a tag such as v1.2.0 builds version 1.2.0 and attaches both files
+# to a GitHub Release.
+
+name: Android build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android 16 (API 36)
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Work out the version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="1.0.0"; fi
+          echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
+          # Google Play needs a bigger versionCode for every upload
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Set up the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "The release bundle will be signed with the upload key"
+          else
+            echo "::notice::No upload key in the repository secrets, so the release bundle is unsigned. See README.md."
+          fi
+
+      - name: Build
+        env:
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --stacktrace assembleDebug bundleRelease
+
+      - name: Collect the files
+        run: |
+          mkdir dist
+          cp app/build/outputs/bundle/release/app-release.aab "dist/SpaceAnarchy-$VERSION_NAME.aab"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/SpaceAnarchy-$VERSION_NAME-debug.apk"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceAnarchy-Android-${{ env.VERSION_NAME }}
+          path: dist/*
+
+      - name: Publish a release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
