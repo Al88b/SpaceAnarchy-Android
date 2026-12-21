@@ -30,6 +30,12 @@ on:
 permissions:
   contents: write
 
+# One build per branch at a time: a newer push cancels an older build, so two
+# builds never race to commit SpaceAnarchy.apk
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -109,7 +115,7 @@ jobs:
           if [ -f "$out" ] && [ -n "$BEFORE" ] && \
              git fetch --no-tags --depth=1 origin "$BEFORE" 2>/dev/null; then
             if ! git diff --name-only "$BEFORE" HEAD | \
-                 grep -Eq '^(app|gradle)/|^(build\.gradle|settings\.gradle|gradle\.properties)$'; then
+                 grep -Eq '^(app|gradle)/|^(build\.gradle|settings\.gradle|gradle\.properties|\.github/workflows/android\.yml)$'; then
               rebuild=no
             fi
           fi
@@ -117,14 +123,23 @@ jobs:
             echo "The app is unchanged; keeping the APK already in the branch"
             exit 0
           fi
-          cp "dist/SpaceAnarchy-$VERSION_NAME.apk" "$out"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$out"
-          git commit -m "Update $out [skip ci]"
+          app='app gradle build.gradle settings.gradle gradle.properties'
           for try in 1 2 3; do
-            git pull --rebase origin "$GITHUB_REF_NAME" && \
-              git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            # Commit on top of the branch as it is now, but only if nobody has
+            # pushed app changes since this build started (their build will
+            # update the APK instead)
+            git fetch --no-tags --depth=1 origin "$GITHUB_REF_NAME"
+            if ! git diff --quiet HEAD FETCH_HEAD -- $app; then
+              echo "The app has changed again since this build started; leaving the APK to that build"
+              exit 0
+            fi
+            git checkout -q --detach FETCH_HEAD
+            cp "dist/SpaceAnarchy-$VERSION_NAME.apk" "$out"
+            git add "$out"
+            git commit -q -m "Update $out [skip ci]"
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5
           done
           exit 1
