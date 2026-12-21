@@ -22,13 +22,33 @@ hide while you use a keyboard or controller and come back when you touch the
 screen. If you leave the app mid-game it pauses; press FIRE to carry on.
 High scores are saved on the phone.
 
-## Trying it on your phone
+## Installing on your phone
 
-Every push builds a test version on GitHub Actions. Go to the **Actions**
-tab, open the latest **Android build** run, and download the artifact under
-**Artifacts**. Unzip it and copy `SpaceAnarchy-<version>-debug.apk` to your
-phone, then open it there (Android will ask you to allow installing apps from
-that source). It installs alongside the Play Store version as its own app.
+`SpaceAnarchy.apk` in the top folder of this repository is the game, ready
+to install. It's rebuilt automatically whenever the app changes, so it always
+matches the code beside it, and it's included when you download this
+repository with **Code > Download ZIP**.
+
+1. Get `SpaceAnarchy.apk` onto your phone. Either:
+   - on the phone, open this repository on GitHub, tap `SpaceAnarchy.apk`,
+     then the download button; or
+   - on a computer, download the ZIP, unzip it, and copy `SpaceAnarchy.apk`
+     to the phone (by USB cable, or email or cloud storage to yourself).
+2. On the phone, open the file (from the notification, or the **Files** or
+   **Downloads** app) and tap **Install**.
+3. The first time, Android asks you to allow installs from the app you
+   opened it with (your browser or Files). Tap **Settings**, turn on
+   **Allow from this source**, then go back and tap **Install**.
+4. Google Play Protect may say it doesn't recognise the app, because it
+   isn't from the Play Store. Choose **More details > Install anyway**.
+
+Space Anarchy then appears with your other apps. To update, install a newer
+`SpaceAnarchy.apk` the same way: it replaces the old one and keeps your high
+scores. To uninstall, press and hold its icon and choose **Uninstall**.
+
+It needs Android 8.0 or later. If you later install the game from Google
+Play, uninstall this copy first: Android won't replace an app with one
+signed by a different key.
 
 ## Publishing on Google Play
 
@@ -78,8 +98,16 @@ git push origin v1.0.0
 ```
 
 The **Android build** workflow builds version 1.0.0 and attaches
-`SpaceAnarchy-1.0.0.aab` to a GitHub Release for that tag (and to the run's
-artifacts). Each run gets a higher version code automatically, which Google
+`SpaceAnarchy-1.0.0.aab` (for Google Play) and `SpaceAnarchy-1.0.0.apk` (to
+install directly) to a GitHub Release for that tag, and to the run's
+artifacts.
+
+With the upload key set up, `SpaceAnarchy.apk` is signed with it too. Until
+then it's signed with a test key kept in the repository (`app/debug.keystore`,
+with Android's usual public test passwords), so that each new APK installs
+over the last; that key is only for these test installs and never reaches
+Google Play. A phone that has the test-key version must uninstall it once
+before installing one signed with your upload key. Each run gets a higher version code automatically, which Google
 Play needs for every upload. Use a new tag (`v1.0.1`, `v1.1.0`, ...) for each
 update.
 
@@ -100,7 +128,7 @@ update.
    - `feature-graphic.png`: the 1024x500 banner
    - `listing.md`: a short and full description to paste in or edit
    - Screenshots: Play needs at least two. Take them on your phone while
-     playing (the test APK above works).
+     playing `SpaceAnarchy.apk`.
 4. **App content** (Policy > App content):
    - **Privacy policy**: Play asks for a web address. [`PRIVACY.md`](PRIVACY.md)
      says the game collects nothing; link to it once this repository is
@@ -131,8 +159,9 @@ let it finish syncing, and press **Run** with a phone connected (or an
 emulator). From a terminal, with the Android SDK installed:
 
 ```
-./gradlew assembleDebug      # test APK, in app/build/outputs/apk/debug/
+./gradlew assembleSideload   # the installable APK, in app/build/outputs/apk/sideload/
 ./gradlew bundleRelease      # Play Store bundle, in app/build/outputs/bundle/release/
+./gradlew assembleDebug      # debug build, installs as a separate app
 ```
 
 To sign the bundle locally, create `keystore.properties` next to
@@ -152,6 +181,7 @@ no other libraries.
 ## Project layout
 
 ```
+SpaceAnarchy.apk          the game, ready to install (rebuilt by GitHub Actions)
 app/src/main/java/com/al88b/spaceanarchy/
     MainActivity.java     full-screen activity; passes keys and controller input on
     GameView.java         the game loop (60 updates a second), scaling, touch input
@@ -162,8 +192,9 @@ app/src/main/java/com/al88b/spaceanarchy/
 app/src/main/assets/      the game's pictures, sounds and music
 app/src/main/res/         app icon and name
 app/build.gradle          app ID, version, Android versions, signing
+app/debug.keystore        test signing key for SpaceAnarchy.apk (not for Google Play)
 store/                    Play Store icon, banner and description
-.github/workflows/        builds the app bundle and test APK
+.github/workflows/        builds the app bundle and the APK
 ```
 
 ## Differences from the PC version

@@ -1,0 +1,7 @@
+*.apk binary
+*.aab binary
+*.keystore binary
+*.png binary
+*.ogg binary
+*.mp3 binary
+*.jar binary
