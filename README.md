@@ -202,8 +202,8 @@ store/                    Play Store icon, banner and description
 - Touch controls, and on-screen-keyboard-only name entry.
 - High scores are kept between games.
 - The game pauses when the app goes into the background.
-- The LOSER screen stays up for 7 seconds (3 on PC), and FIRE does
-  nothing until it's gone.
+- The LOSER and WINNER screens each stay up for 7 seconds (3 and 10 on
+  PC), and FIRE does nothing until they've gone.
 - On the menus, FIRE has to be pressed afresh to start a game, so a finger
   still on the button from the last game doesn't start another one.
 - The aliens' laser sound now plays (on PC the game asked for

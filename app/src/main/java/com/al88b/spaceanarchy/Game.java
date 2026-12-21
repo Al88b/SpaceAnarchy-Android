@@ -83,8 +83,10 @@ final class Game {
 	private static final int WAVE6_END_MS = WAVE6_START_MS + 10000;
 	private static final int BOSS_SPAWN_MS = WAVE6_END_MS + 5000;   // 95s
 
-	// The LOSER screen stays up for 7 seconds, with FIRE disabled throughout
+	// The LOSER and WINNER screens stay up for 7 seconds, with FIRE
+	// disabled throughout
 	private static final int LOSE_SCREEN_FRAMES = FPS * 7;
+	private static final int WIN_SCREEN_FRAMES = FPS * 7;
 
 	private static final int TITLE_SCROLL_SPEED = 3;
 	private static final String TITLE_SCROLL_TEXT =
@@ -524,8 +526,8 @@ final class Game {
 	}
 
 	private boolean inputFire() {
-		// FIRE does nothing while the LOSER screen is showing
-		return loseTimer <= 0 && input.fire();
+		// FIRE does nothing while the LOSER or WINNER screen is showing
+		return loseTimer <= 0 && winTimer <= 0 && input.fire();
 	}
 
 	private void doBullets() {
@@ -976,7 +978,7 @@ final class Game {
 			addPointsPod((int) (boss.x + boss.w / 2f), (int) (boss.y + boss.h / 2f));
 			score += 10;
 			boss = null;
-			winTimer = FPS * 10;
+			winTimer = WIN_SCREEN_FRAMES;
 		}
 		return true;
 	}
