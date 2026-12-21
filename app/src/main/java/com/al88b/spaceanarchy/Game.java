@@ -83,7 +83,8 @@ final class Game {
 	private static final int WAVE6_END_MS = WAVE6_START_MS + 10000;
 	private static final int BOSS_SPAWN_MS = WAVE6_END_MS + 5000;   // 95s
 
-	private static final int LOSE_SCREEN_FRAMES = FPS * 3;
+	// The LOSER screen stays up for 7 seconds, with FIRE disabled throughout
+	private static final int LOSE_SCREEN_FRAMES = FPS * 7;
 
 	private static final int TITLE_SCROLL_SPEED = 3;
 	private static final String TITLE_SCROLL_TEXT =
