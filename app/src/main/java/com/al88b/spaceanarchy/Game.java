@@ -150,6 +150,11 @@ final class Game {
 	private long gameStartMs = -1;
 	private boolean destroySoundPlayed, bossWarningPlayed;
 
+	// Where the player was when the last life was lost, so the next life can
+	// carry on from there: time into the waves (ms) and the ship's position
+	private long deathElapsed;
+	private float deathX, deathY;
+
 	private int winTimer, loseTimer, fireLock;
 	private boolean paused;
 
@@ -381,7 +386,7 @@ final class Game {
 		clipPlayer();
 
 		if (player == null && --stageResetTimer <= 0)
-			resetStage();
+			respawnPlayer();
 
 		doExplosions();
 		doPointsPods();
@@ -581,7 +586,7 @@ final class Game {
 
 				if (e == player) {
 					audio.playSound(Audio.SND_PLAYER_DIE, Audio.CH_PLAYER);
-					lives--;
+					loseLife();
 				} else {
 					audio.playSound(Audio.SND_ALIEN_DIE, Audio.CH_ANY);
 					// Each enemy shouts or growls when it is shot down
@@ -630,6 +635,45 @@ final class Game {
 		bossWarningPlayed = false;
 		winTimer = 0;
 		loseTimer = 0;
+	}
+
+	/** Takes a life and remembers where the player got to. */
+	private void loseLife() {
+		lives--;
+
+		deathElapsed = playMs - gameStartMs;
+		deathX = player.x;
+		deathY = player.y;
+	}
+
+	/**
+	 * Starts the next life from where the last one ended: same point in the
+	 * waves, same ship position, and the boss keeps the damage it has taken.
+	 * (startNewGame() still begins from the first wave.)
+	 */
+	private void respawnPlayer() {
+		int bossHealth = boss != null ? boss.health : BOSS_HEALTH;
+
+		resetStage();
+
+		gameStartMs = playMs - deathElapsed;
+
+		// Don't repeat announcements the player has already heard
+		destroySoundPlayed = deathElapsed >= WAVE1_START_MS - 2000;
+		bossWarningPlayed = deathElapsed >= BOSS_SPAWN_MS - 1000;
+
+		player.x = Math.min(deathX, SCREEN_WIDTH - player.w);
+		player.y = deathY;
+
+		if (deathElapsed >= BOSS_SPAWN_MS) {
+			spawnBoss();
+			boss.health = bossHealth;
+			bossSpawned = true;
+
+			// The boss flies back in from the right and is deadly to touch,
+			// so start the player in the left half, clear of it
+			player.x = Math.min(player.x, SCREEN_WIDTH / 2 - player.w);
+		}
 	}
 
 	private void doEnemies() {
@@ -957,7 +1001,7 @@ final class Game {
 			player.health = 0;
 			addExplosions((int) player.x, (int) player.y, 32);
 			audio.playSound(Audio.SND_PLAYER_DIE, Audio.CH_PLAYER);
-			lives--;
+			loseLife();
 		}
 	}
 
